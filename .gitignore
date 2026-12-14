@@ -1,0 +1,16 @@
+# Backend secrets & local data
+server/.env
+server/db.json
+server/node_modules/
+
+# Frontend secrets, dependencies & build
+client/.env
+client/.env.local
+client/node_modules/
+client/dist/
+
+# Root stray/dependency artifacts
+node_modules/
+nodemon
+resumeai-server@1.0.0
+.DS_Store

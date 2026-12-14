@@ -1,0 +1,76 @@
+const CONTENT = {
+  about: {
+    title: 'About Karyvo',
+    body: [
+      'Karyvo ("Build your career. Make your mark.") is a structured resume builder designed to help job seekers create clear, ATS-readable resumes without fighting word-processor formatting.',
+      'You can draft from scratch or import an existing PDF, reorder sections with drag-and-drop, check keyword alignment against job descriptions, and export crisp A4 PDFs or shareable links.',
+    ],
+  },
+  contact: {
+    title: 'Contact',
+    body: [
+      'Have feedback, a bug report, or a feature suggestion for Karyvo?',
+      'Reach out at support@karyvo.example (replace with your project email before deploying) or open an issue in the project repository.',
+    ],
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    body: [
+      'Guest mode: Your resumes, profile photos, and preferences are stored locally in your browser via localStorage and never leave your device unless you use the AI text enhancement feature or sign in.',
+      'Account mode: When you sign in, your resumes are stored in your configured cloud workspace so you can access them across sessions. Public share links are strictly opt-in and can be revoked at any time.',
+    ],
+  },
+  terms: {
+    title: 'Terms of Service',
+    body: [
+      'Karyvo is provided as-is to help you format and refine your resume content. You retain full ownership of all resume data, photos, and exported documents you create.',
+      'ATS readiness scores and keyword matches are heuristic estimates meant to guide editing and do not guarantee interview or hiring outcomes.',
+    ],
+  },
+}
+
+export default function InfoModal({ sectionKey, onClose }) {
+  if (!sectionKey || !CONTENT[sectionKey]) return null
+  const { title, body } = CONTENT[sectionKey]
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="info-modal-title"
+    >
+      <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+        <div className="flex items-center justify-between mb-4">
+          <h2 id="info-modal-title" className="text-lg font-bold text-slate-900">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="text-slate-400 hover:text-slate-700 text-xl leading-none px-1"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
+          {body.map((paragraph, i) => (
+            <p key={i}>{paragraph}</p>
+          ))}
+        </div>
+
+        <div className="mt-6 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-800"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

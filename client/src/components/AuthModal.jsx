@@ -1,0 +1,158 @@
+import { useState } from 'react'
+import { login, signUp } from '../utils/authAndStorage'
+
+export default function AuthModal({ isOpen, onClose, onSuccess }) {
+  const [mode, setMode] = useState('login') // 'login' | 'signup'
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  if (!isOpen) return null
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const user =
+        mode === 'signup'
+          ? await signUp({ email, password, name })
+          : await login({ email, password })
+      onSuccess(user)
+      onClose()
+    } catch (err) {
+      setError(err.message || 'Authentication failed.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+    >
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border">
+        <div className="flex items-center justify-between mb-4">
+          <h2 id="auth-modal-title" className="text-xl font-bold text-gray-900">
+            {mode === 'login' ? 'Sign in to Karyvo' : 'Create your Karyvo account'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-700 text-xl leading-none px-1"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        <p className="text-sm text-gray-500 mb-5">
+          {mode === 'login'
+            ? 'Sync your resumes across sessions and manage shareable links.'
+            : 'Save your resumes in the cloud and share them with a public link.'}
+        </p>
+
+        {error && (
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 text-sm px-3.5 py-2.5 rounded-xl">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === 'signup' && (
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Full Name
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Jane Doe"
+                className="w-full border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Email
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Password
+            </label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+              className="w-full border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-teal-700 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-teal-800 disabled:opacity-50 transition"
+          >
+            {loading
+              ? 'Please wait...'
+              : mode === 'login'
+                ? 'Sign In'
+                : 'Create Account'}
+          </button>
+        </form>
+
+        <div className="mt-5 pt-4 border-t text-center text-sm text-gray-600">
+          {mode === 'login' ? (
+            <>
+              Don&apos;t have an account?{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signup')
+                  setError('')
+                }}
+                className="text-teal-700 font-medium hover:underline"
+              >
+                Sign up
+              </button>
+            </>
+          ) : (
+            <>
+              Already have an account?{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login')
+                  setError('')
+                }}
+                className="text-teal-700 font-medium hover:underline"
+              >
+                Sign in
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

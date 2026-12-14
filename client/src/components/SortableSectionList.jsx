@@ -1,0 +1,122 @@
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { SECTION_LABELS } from '../utils/resumeHelpers'
+
+function SortableItem({ id, index, total, onMove }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center justify-between gap-3 border rounded-lg px-3 py-2 bg-white select-none ${
+        isDragging ? 'shadow-md border-teal-500 opacity-90 z-10' : 'border-gray-200'
+      }`}
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={`Drag to reorder ${SECTION_LABELS[id]}`}
+          className="cursor-grab active:cursor-grabbing touch-none text-gray-400 hover:text-teal-700 px-1 py-0.5 rounded"
+          title="Drag to reorder"
+        >
+          ⋮⋮
+        </button>
+        <span className="text-sm font-medium text-gray-700 truncate">
+          {SECTION_LABELS[id]}
+        </span>
+      </div>
+
+      <div className="flex gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={() => onMove(id, -1)}
+          disabled={index === 0}
+          aria-label={`Move ${SECTION_LABELS[id]} up`}
+          className="w-7 h-7 rounded border text-xs text-gray-600 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50"
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          onClick={() => onMove(id, 1)}
+          disabled={index === total - 1}
+          aria-label={`Move ${SECTION_LABELS[id]} down`}
+          className="w-7 h-7 rounded border text-xs text-gray-600 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50"
+        >
+          ↓
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function SortableSectionList({ sectionOrder, setSectionOrder, onMove }) {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  )
+
+  function handleDragEnd(event) {
+    const { active, over } = event
+    if (over && active.id !== over.id) {
+      setSectionOrder((items) => {
+        const oldIndex = items.indexOf(active.id)
+        const newIndex = items.indexOf(over.id)
+        return arrayMove(items, oldIndex, newIndex)
+      })
+    }
+  }
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext items={sectionOrder} strategy={verticalListSortingStrategy}>
+        <div className="space-y-2">
+          {sectionOrder.map((key, index) => (
+            <SortableItem
+              key={key}
+              id={key}
+              index={index}
+              total={sectionOrder.length}
+              onMove={onMove}
+            />
+          ))}
+        </div>
+      </SortableContext>
+    </DndContext>
+  )
+}
