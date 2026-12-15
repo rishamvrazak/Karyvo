@@ -1,4 +1,3 @@
--- Run this SQL in your Supabase project's SQL Editor to enable cloud resume storage & shareable links.
 
 create table if not exists public.resumes (
   id text primary key,
@@ -15,7 +14,6 @@ create table if not exists public.resumes (
 
 alter table public.resumes enable row level security;
 
--- Users can manage their own resumes
 create policy "Users can view own resumes"
   on public.resumes for select
   using (auth.uid() = user_id);
@@ -26,13 +24,16 @@ create policy "Users can insert own resumes"
 
 create policy "Users can update own resumes"
   on public.resumes for update
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
 
 create policy "Users can delete own resumes"
   on public.resumes for delete
   using (auth.uid() = user_id);
 
--- Anyone can view a resume if sharing is explicitly enabled
 create policy "Public can view shared resumes"
   on public.resumes for select
   using (is_shared = true and share_id is not null);
+
+create index if not exists resumes_user_id_idx
+  on public.resumes(user_id);

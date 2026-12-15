@@ -76,6 +76,8 @@ export default function ResumeBuilder({
   onBack,
   initialTemplate = 'modern',
   initialResume = null,
+  authNotice = null,
+  onClearAuthNotice = null,
 }) {
   const canUseLocalResumeCache = !isSupabaseRequired
   const configError = isSupabaseRequired && !isSupabaseConfigured ? SUPABASE_MISCONFIG_MESSAGE : ''
@@ -141,6 +143,15 @@ export default function ResumeBuilder({
   const notify = useCallback((message, type = 'success') => {
     setToast({ message, type })
   }, [])
+
+  useEffect(() => {
+    if (!authNotice?.message) return
+    notify(authNotice.message, authNotice.type || 'info')
+    if (authNotice.type === 'success') {
+      setAuthModalOpen(true)
+    }
+    if (onClearAuthNotice) onClearAuthNotice()
+  }, [authNotice, notify, onClearAuthNotice])
 
   function toggleSection(id) {
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }))

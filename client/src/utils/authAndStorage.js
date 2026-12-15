@@ -3,6 +3,66 @@ import { supabase, isSupabaseConfigured, isSupabaseRequired, SUPABASE_MISCONFIG_
 export const API_BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:5000').replace(/\/$/, '')
 const TOKEN_KEY = 'resumeai_auth_token'
 
+export function getAuthRedirectUrl() {
+  if (typeof window === 'undefined') return undefined
+  return `${window.location.origin}/`
+}
+
+export async function consumeAuthCallback() {
+  if (!isSupabaseConfigured || typeof window === 'undefined') return { status: 'none' }
+
+  const url = new URL(window.location.href)
+  const hashParams = new URLSearchParams(url.hash.startsWith('#') ? url.hash.slice(1) : url.hash)
+  const searchParams = url.searchParams
+  const errorDescription = searchParams.get('error_description') || hashParams.get('error_description')
+  const errorCode = searchParams.get('error_code') || hashParams.get('error_code')
+  const error = searchParams.get('error') || hashParams.get('error')
+  const code = searchParams.get('code')
+  const type = searchParams.get('type') || hashParams.get('type')
+
+  const cleanUrl = () => {
+    window.history.replaceState({}, document.title, `${url.origin}${url.pathname}`)
+  }
+
+  if (error || errorDescription || errorCode) {
+    cleanUrl()
+    const message = (errorDescription || error || 'Email verification failed.').replace(/\+/g, ' ')
+    const lower = message.toLowerCase()
+    if (lower.includes('expired') || lower.includes('invalid')) {
+      return { status: 'error', message: 'This verification link is invalid, expired, or has already been used. Please request a new verification email.' }
+    }
+    return { status: 'error', message }
+  }
+
+  if (code) {
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+    cleanUrl()
+    if (exchangeError) {
+      const lower = (exchangeError.message || '').toLowerCase()
+      if (lower.includes('expired') || lower.includes('invalid')) {
+        return { status: 'error', message: 'This verification link is invalid, expired, or has already been used. Please request a new verification email.' }
+      }
+      return { status: 'error', message: exchangeError.message || 'Could not verify your email address.' }
+    }
+    return { status: 'verified', message: 'Email verified successfully. You can now sign in.' }
+  }
+
+  if (type === 'signup' || type === 'email_confirmation' || type === 'magiclink' || type === 'invite' || hashParams.get('access_token')) {
+    // Supabase client may auto-detect session from URL hash; give it a moment.
+    const { data } = await supabase.auth.getSession()
+    cleanUrl()
+    if (data?.session) {
+      // Keep session but user still should be able to sign in normally; we don't bypass verification.
+      return { status: 'verified', message: 'Email verified successfully. You can now continue.' }
+    }
+    if (type) {
+      return { status: 'verified', message: 'Email verified successfully. You can now sign in.' }
+    }
+  }
+
+  return { status: 'none' }
+}
+
 function assertSupabaseConfiguredForProd() {
   if (isSupabaseRequired && !isSupabaseConfigured) {
     throw new Error(SUPABASE_MISCONFIG_MESSAGE)
@@ -68,23 +128,45 @@ export async function getCurrentUser() {
   }
 }
 
+function normalizeAuthError(error, fallback) {
+  const message = error?.message || fallback
+  const lower = message.toLowerCase()
+  if (lower.includes('email not confirmed')) {
+    return 'Your email address has not been verified yet. Please check your inbox for the verification link, or resend the verification email.'
+  }
+  if (lower.includes('invalid login credentials')) {
+    return 'Invalid email or password.'
+  }
+  if (lower.includes('user already registered')) {
+    return 'An account with this email already exists. Try signing in or resend the verification email.'
+  }
+  if (lower.includes('expired') && lower.includes('link')) {
+    return 'This verification link is invalid or has expired. Please request a new verification email.'
+  }
+  return message
+}
+
 export async function signUp({ email, password, name }) {
   assertSupabaseConfiguredForProd()
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
   if (isSupabaseConfigured) {
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: cleanEmail,
       password,
-      options: { data: { name } },
+      options: {
+        data: { name },
+        emailRedirectTo: getAuthRedirectUrl(),
+      },
     })
-    if (error) throw new Error(error.message)
+    if (error) throw new Error(normalizeAuthError(error, 'Could not create your account.'))
 
     // Email confirmation enabled: session may be null until the user confirms.
     if (!data.session) {
       return {
         user: null,
         requiresEmailConfirmation: true,
-        email: data.user?.email || email,
-        message: 'Check your email to confirm your account, then sign in.',
+        email: data.user?.email || cleanEmail,
+        message: 'Verification email sent! Please check your inbox to verify your email address.',
       }
     }
 
@@ -96,23 +178,40 @@ export async function signUp({ email, password, name }) {
 
   const data = await apiFetch('/api/auth/signup', {
     method: 'POST',
-    body: JSON.stringify({ email, password, name }),
+    body: JSON.stringify({ email: cleanEmail, password, name }),
   })
   setToken(data.token)
   return { user: data.user, requiresEmailConfirmation: false }
 }
 
+export async function resendSignupConfirmation(email) {
+  assertSupabaseConfiguredForProd()
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+  if (!cleanEmail) throw new Error('Enter your email address to resend the verification email.')
+  if (isSupabaseConfigured) {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: cleanEmail,
+      options: { emailRedirectTo: getAuthRedirectUrl() },
+    })
+    if (error) throw new Error(normalizeAuthError(error, 'Could not resend the verification email.'))
+    return { message: 'Verification email sent! Please check your inbox to verify your email address.' }
+  }
+  return { message: 'Email verification is managed by Supabase in production. Local development accounts do not require email confirmation.' }
+}
+
 export async function login({ email, password }) {
   assertSupabaseConfiguredForProd()
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
   if (isSupabaseConfigured) {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) throw new Error(error.message)
+    const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password })
+    if (error) throw new Error(normalizeAuthError(error, 'Could not sign in.'))
     return mapUser(data.user)
   }
 
   const data = await apiFetch('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email: cleanEmail, password }),
   })
   setToken(data.token)
   return data.user

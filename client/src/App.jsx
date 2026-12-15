@@ -11,6 +11,7 @@ import FAQ from './components/FAQ'
 import Footer from './components/Footer'
 import ResumeBuilder from './components/ResumeBuilder'
 import PublicResumeView from './components/PublicResumeView'
+import { consumeAuthCallback } from './utils/authAndStorage'
 
 function getShareIdFromPath() {
   const match = window.location.pathname.match(/^\/share\/([a-zA-Z0-9_-]+)\/?$/)
@@ -22,11 +23,34 @@ function App() {
   const [initialTemplate, setInitialTemplate] = useState('modern')
   const [initialResume, setInitialResume] = useState(null)
   const [shareId, setShareId] = useState(() => getShareIdFromPath())
+  const [authNotice, setAuthNotice] = useState(null)
 
   useEffect(() => {
     const onPopState = () => setShareId(getShareIdFromPath())
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    consumeAuthCallback()
+      .then((result) => {
+        if (!active || !result || result.status === 'none') return
+        setAuthNotice({
+          type: result.status === 'error' ? 'error' : 'success',
+          message: result.message,
+        })
+      })
+      .catch((err) => {
+        if (!active) return
+        setAuthNotice({
+          type: 'error',
+          message: err?.message || 'Could not complete email verification.',
+        })
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   function openBuilder(templateId = 'modern', exampleResume = null) {
@@ -55,6 +79,8 @@ function App() {
         initialTemplate={initialTemplate}
         initialResume={initialResume}
         onBack={() => setPage('home')}
+        authNotice={authNotice}
+        onClearAuthNotice={() => setAuthNotice(null)}
       />
     )
   }
