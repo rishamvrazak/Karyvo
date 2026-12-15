@@ -2033,7 +2033,7 @@ export default function ResumeBuilder({
 
         {/* LIVE PREVIEW COLUMN */}
         <section
-          className={`lg:col-span-7 min-w-0 w-full ${
+          className={`lg:col-span-7 min-w-0 w-full print:block ${
             mobileTab === 'editor' ? 'hidden lg:block' : 'block'
           }`}
         >
