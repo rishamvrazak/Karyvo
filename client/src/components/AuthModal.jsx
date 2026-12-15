@@ -9,18 +9,30 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
 
   if (!isOpen) return null
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setInfo('')
     setLoading(true)
     try {
-      const user =
-        mode === 'signup'
-          ? await signUp({ email, password, name })
-          : await login({ email, password })
+      if (mode === 'signup') {
+        const result = await signUp({ email, password, name })
+        if (result.requiresEmailConfirmation) {
+          setInfo(result.message || 'Check your email to confirm your account, then sign in.')
+          setMode('login')
+          setPassword('')
+          return
+        }
+        onSuccess(result.user)
+        onClose()
+        return
+      }
+
+      const user = await login({ email, password })
       onSuccess(user)
       onClose()
     } catch (err) {
@@ -61,6 +73,12 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
         {error && (
           <div className="mb-4 bg-red-50 border border-red-200 text-red-700 text-sm px-3.5 py-2.5 rounded-xl">
             {error}
+          </div>
+        )}
+
+        {info && (
+          <div className="mb-4 bg-teal-50 border border-teal-200 text-teal-800 text-sm px-3.5 py-2.5 rounded-xl">
+            {info}
           </div>
         )}
 
@@ -131,6 +149,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 onClick={() => {
                   setMode('signup')
                   setError('')
+                  setInfo('')
                 }}
                 className="text-teal-700 font-medium hover:underline"
               >
@@ -145,6 +164,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 onClick={() => {
                   setMode('login')
                   setError('')
+                  setInfo('')
                 }}
                 className="text-teal-700 font-medium hover:underline"
               >

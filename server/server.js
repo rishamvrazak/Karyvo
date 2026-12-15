@@ -14,23 +14,63 @@ const DB_PATH = path.join(__dirname, 'db.json')
 
 const app = express()
 const PORT = process.env.PORT || 5000
+const ENABLE_LOCAL_STORE = process.env.ENABLE_LOCAL_STORE === 'true'
+const VERCEL_PROJECT_SLUG = process.env.VERCEL_PROJECT_SLUG || 'karyvo'
+const ALLOW_VERCEL_PREVIEWS = process.env.ALLOW_VERCEL_PREVIEWS === 'true'
 
 const client = new OpenAI({
   apiKey: process.env.GROQ_API_KEY,
   baseURL: 'https://api.groq.com/openai/v1',
 })
 
+function parseAllowedOrigins() {
+  const values = [process.env.CLIENT_ORIGIN, process.env.CLIENT_ORIGINS]
+    .filter(Boolean)
+    .flatMap((value) => value.split(','))
+    .map((value) => value.trim().replace(/\/$/, ''))
+    .filter(Boolean)
+  return new Set(values)
+}
+
+const allowedOrigins = parseAllowedOrigins()
+if (allowedOrigins.size === 0) {
+  allowedOrigins.add('http://localhost:5173')
+}
+const vercelPreviewPattern = new RegExp(`^https://${VERCEL_PROJECT_SLUG}(?:-[a-z0-9-]+)?\\.vercel\\.app$`)
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true
+  const normalized = origin.replace(/\/$/, '')
+  if (allowedOrigins.has(normalized)) return true
+  if (ALLOW_VERCEL_PREVIEWS && vercelPreviewPattern.test(normalized)) return true
+  return false
+}
+
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+    origin(origin, callback) {
+      if (isAllowedOrigin(origin)) {
+        return callback(null, true)
+      }
+      return callback(new Error('Not allowed by CORS'))
+    },
   })
 )
 app.use(express.json({ limit: '2mb' }))
 
 // ---------------------------------------------------------------------------
 // Lightweight JSON store for local Auth, Cloud Sync & Shareable Links
-// (When Supabase is configured on the frontend, Supabase handles these directly.)
+// (Local development only when ENABLE_LOCAL_STORE=true.)
 // ---------------------------------------------------------------------------
+function localStoreDisabled(_req, res) {
+  return res.status(404).json({ error: 'Local JSON storage routes are disabled on this server.' })
+}
+
+function ensureLocalStore(req, res, next) {
+  if (!ENABLE_LOCAL_STORE) return localStoreDisabled(req, res)
+  return next()
+}
+
 function readDb() {
   try {
     if (!fs.existsSync(DB_PATH)) {
@@ -65,6 +105,7 @@ function verifyPassword(password, stored) {
 }
 
 function requireAuth(req, res, next) {
+  if (!ENABLE_LOCAL_STORE) return localStoreDisabled(req, res)
   const header = req.headers.authorization || ''
   const token = header.startsWith('Bearer ') ? header.slice(7) : null
   if (!token) {
@@ -81,7 +122,7 @@ function requireAuth(req, res, next) {
   next()
 }
 
-app.get('/', (req, res) => {
+app.get('/', (_req, res) => {
   res.send('Karyvo API is running!')
 })
 
@@ -90,6 +131,10 @@ app.get('/', (req, res) => {
 // ---------------------------------------------------------------------------
 app.post('/api/enhance', async (req, res) => {
   try {
+    if (!process.env.GROQ_API_KEY) {
+      return res.status(500).json({ error: 'AI enhancement is not configured on the server.' })
+    }
+
     const { text, type } = req.body
 
     if (typeof text !== 'string' || !text.trim()) {
@@ -128,9 +173,9 @@ app.post('/api/enhance', async (req, res) => {
 })
 
 // ---------------------------------------------------------------------------
-// Auth Routes
+// Local-dev Auth/Storage Routes (disabled in production)
 // ---------------------------------------------------------------------------
-app.post('/api/auth/signup', (req, res) => {
+app.post('/api/auth/signup', ensureLocalStore, (req, res) => {
   const { email, password, name } = req.body || {}
   const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
 
@@ -165,7 +210,7 @@ app.post('/api/auth/signup', (req, res) => {
   })
 })
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', ensureLocalStore, (req, res) => {
   const { email, password } = req.body || {}
   const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
 
@@ -199,7 +244,7 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
 })
 
 // ---------------------------------------------------------------------------
-// Cloud Resume CRUD & Sharing Routes
+// Cloud Resume CRUD & Sharing Routes (local-dev fallback only)
 // ---------------------------------------------------------------------------
 app.get('/api/resumes', requireAuth, (req, res) => {
   const db = readDb()
@@ -301,7 +346,7 @@ app.post('/api/resumes/:id/share', requireAuth, (req, res) => {
   })
 })
 
-app.get('/api/share/:shareId', (req, res) => {
+app.get('/api/share/:shareId', ensureLocalStore, (req, res) => {
   const { shareId } = req.params
   const db = readDb()
   const found = db.resumes.find((r) => r.isShared && r.shareId === shareId)

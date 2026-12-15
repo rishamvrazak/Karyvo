@@ -18,8 +18,8 @@ const CONTENT = {
   privacy: {
     title: 'Privacy Policy',
     body: [
-      'Guest mode: Your resumes, profile photos, and preferences are stored locally in your browser via localStorage and never leave your device unless you use the AI text enhancement feature or sign in.',
-      'Account mode: When you sign in, your resumes are stored in your configured cloud workspace so you can access them across sessions. Public share links are strictly opt-in and can be revoked at any time.',
+      'Local development: when cloud auth is not configured, resumes can be stored locally in your browser for convenience and never leave your device unless you use AI text enhancement or sign in.',
+      'Production/account mode: when you sign in, resumes are stored in Supabase so you can access them across sessions. Public share links are strictly opt-in and can be revoked at any time. Production does not silently store guest resume data in browser local storage.',
     ],
   },
   terms: {

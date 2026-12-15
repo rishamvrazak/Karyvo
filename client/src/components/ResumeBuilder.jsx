@@ -30,6 +30,7 @@ import ShareModal from './ShareModal'
 import Toast from './Toast'
 import BrandLogo from './BrandLogo'
 import {
+  API_BASE,
   getCurrentUser,
   logout as authLogout,
   fetchCloudResumes,
@@ -37,6 +38,7 @@ import {
   deleteCloudResume,
   toggleResumeShare,
 } from '../utils/authAndStorage'
+import { supabase, isSupabaseConfigured, isSupabaseRequired, SUPABASE_MISCONFIG_MESSAGE } from '../utils/supabaseClient'
 
 function EditorSection({ id, title, count, isOpen, onToggle, children }) {
   return (
@@ -75,6 +77,8 @@ export default function ResumeBuilder({
   initialTemplate = 'modern',
   initialResume = null,
 }) {
+  const canUseLocalResumeCache = !isSupabaseRequired
+  const configError = isSupabaseRequired && !isSupabaseConfigured ? SUPABASE_MISCONFIG_MESSAGE : ''
   const [template, setTemplate] = useState(initialTemplate)
   const [resume, setResume] = useState(() =>
     initialResume ? sanitizeResume(initialResume) : emptyResume()
@@ -82,6 +86,7 @@ export default function ResumeBuilder({
   const [sectionOrder, setSectionOrder] = useState(() => [...DEFAULT_SECTION_ORDER])
 
   const [savedResumes, setSavedResumes] = useState(() => {
+    if (!canUseLocalResumeCache) return []
     try {
       return JSON.parse(localStorage.getItem('resumeai_saved_resumes') || '[]')
     } catch {
@@ -131,6 +136,7 @@ export default function ResumeBuilder({
 
   const photoInputRef = useRef(null)
   const pdfInputRef = useRef(null)
+  const autosaveErrorNotifiedRef = useRef(false)
 
   const notify = useCallback((message, type = 'success') => {
     setToast({ message, type })
@@ -142,39 +148,69 @@ export default function ResumeBuilder({
 
   // Check current auth session on mount & load cloud resumes if signed in
   useEffect(() => {
+    if (configError) return
     let active = true
-    getCurrentUser().then((currentUser) => {
-      if (!active || !currentUser) return
-      setUser(currentUser)
-      setSyncing(true)
-      fetchCloudResumes(currentUser.id)
-        .then((cloudList) => {
-          if (active && Array.isArray(cloudList)) {
-            setSavedResumes(cloudList)
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (active) setSyncing(false)
-        })
-    })
+    getCurrentUser()
+      .then((currentUser) => {
+        if (!active || !currentUser) return
+        setUser(currentUser)
+        setSyncing(true)
+        fetchCloudResumes(currentUser.id)
+          .then((cloudList) => {
+            if (active && Array.isArray(cloudList)) {
+              setSavedResumes(cloudList)
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (active) setSyncing(false)
+          })
+      })
+      .catch(() => {})
     return () => {
       active = false
     }
-  }, [])
+  }, [configError])
+
+  // Keep auth state in sync for Supabase sessions (refresh/sign-out in other tabs).
+  useEffect(() => {
+    if (configError || !isSupabaseConfigured || !supabase) return
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user
+        ? {
+            id: session.user.id,
+            email: session.user.email,
+            name:
+              session.user.user_metadata?.name ||
+              session.user.email?.split('@')[0] ||
+              'User',
+          }
+        : null
+      setUser(nextUser)
+      if (!nextUser && isSupabaseRequired) {
+        setSavedResumes([])
+        setResumeId(null)
+      }
+    })
+    return () => {
+      data?.subscription?.unsubscribe()
+    }
+  }, [configError])
 
   // Persist the saved-resume collection in this browser (offline/guest support).
   useEffect(() => {
+    if (!canUseLocalResumeCache) return
     try {
       localStorage.setItem('resumeai_saved_resumes', JSON.stringify(savedResumes))
     } catch {
       // Storage quota exceeded; ignore silently
     }
-  }, [savedResumes])
+  }, [savedResumes, canUseLocalResumeCache])
 
   // Auto-update a resume after it has been saved once.
   useEffect(() => {
     if (!resumeId) return
+    if (isSupabaseRequired && !user) return
     const updatedItem = {
       id: resumeId,
       name: resume.name.trim() || 'Untitled Resume',
@@ -191,12 +227,29 @@ export default function ResumeBuilder({
     )
 
     if (user) {
+      let cancelled = false
       const timer = setTimeout(() => {
-        upsertCloudResume(user.id, updatedItem).catch(() => {})
+        upsertCloudResume(user.id, updatedItem)
+          .then(() => {
+            if (cancelled) return
+            autosaveErrorNotifiedRef.current = false
+            setSaveMessage('Saved to cloud')
+          })
+          .catch((err) => {
+            if (cancelled) return
+            setSaveMessage('Cloud sync failed')
+            if (!autosaveErrorNotifiedRef.current) {
+              notify(err?.message || 'Cloud autosave failed', 'error')
+              autosaveErrorNotifiedRef.current = true
+            }
+          })
       }, 800)
-      return () => clearTimeout(timer)
+      return () => {
+        cancelled = true
+        clearTimeout(timer)
+      }
     }
-  }, [resume, template, sectionOrder, resumeId, user])
+  }, [resume, template, sectionOrder, resumeId, user, notify])
 
   async function handleAuthSuccess(loggedInUser) {
     setUser(loggedInUser)
@@ -204,15 +257,19 @@ export default function ResumeBuilder({
     setSyncing(true)
     try {
       const cloudList = await fetchCloudResumes(loggedInUser.id)
-      const cloudIds = new Set(cloudList.map((r) => r.id))
-      const localOnly = savedResumes.filter((r) => !cloudIds.has(r.id))
-      for (const item of localOnly) {
-        await upsertCloudResume(loggedInUser.id, item).catch(() => {})
+      if (isSupabaseRequired) {
+        setSavedResumes(cloudList)
+      } else {
+        const cloudIds = new Set(cloudList.map((r) => r.id))
+        const localOnly = savedResumes.filter((r) => !cloudIds.has(r.id))
+        for (const item of localOnly) {
+          await upsertCloudResume(loggedInUser.id, item).catch(() => {})
+        }
+        const merged = [...localOnly, ...cloudList].sort(
+          (a, b) => b.updatedAt - a.updatedAt
+        )
+        setSavedResumes(merged)
       }
-      const merged = [...localOnly, ...cloudList].sort(
-        (a, b) => b.updatedAt - a.updatedAt
-      )
-      setSavedResumes(merged)
     } catch {
       notify('Signed in, but could not sync cloud resumes', 'error')
     } finally {
@@ -221,12 +278,27 @@ export default function ResumeBuilder({
   }
 
   async function handleLogout() {
-    await authLogout()
+    try {
+      await authLogout()
+    } catch (err) {
+      notify(err.message || 'Could not sign out', 'error')
+      return
+    }
     setUser(null)
+    if (isSupabaseRequired) {
+      setSavedResumes([])
+      setResumeId(null)
+    }
     notify('Signed out', 'info')
   }
 
   async function saveResume() {
+    if (isSupabaseRequired && !user) {
+      notify('Sign in to save resumes to your account', 'info')
+      setAuthModalOpen(true)
+      return null
+    }
+
     const id = resumeId || `resume-${Date.now()}`
     const now = Date.now()
     const existing = savedResumes.find((item) => item.id === id)
@@ -268,7 +340,7 @@ export default function ResumeBuilder({
     setSectionOrder(sanitizeSectionOrder(item.sectionOrder))
     setTemplate(item.template || 'modern')
     setResumeId(item.id)
-    setSaveMessage('Auto-save on')
+    setSaveMessage(user ? 'Auto-save on' : (isSupabaseRequired ? '' : 'Auto-save on'))
     setView('editor')
     setMobileTab('editor')
     setAtsResult(null)
@@ -296,24 +368,29 @@ export default function ResumeBuilder({
       return
     }
 
+    if (user) {
+      try {
+        await deleteCloudResume(id)
+      } catch (err) {
+        notify(err?.message || 'Could not delete resume from cloud', 'error')
+        return
+      }
+    }
+
     setSavedResumes((previous) => previous.filter((item) => item.id !== id))
     if (resumeId === id) {
       setResumeId(null)
       setSaveMessage('')
     }
-
-    if (user) {
-      try {
-        await deleteCloudResume(id)
-      } catch {
-        notify('Deleted locally, but cloud delete failed', 'error')
-        return
-      }
-    }
     notify('Resume deleted', 'info')
   }
 
   async function duplicateSavedResume(item) {
+    if (isSupabaseRequired && !user) {
+      notify('Sign in to save resumes to your account', 'info')
+      setAuthModalOpen(true)
+      return
+    }
     const now = Date.now()
     const copiedResume = {
       ...item,
@@ -326,24 +403,42 @@ export default function ResumeBuilder({
       createdAt: now,
     }
 
-    setSavedResumes((previous) => [copiedResume, ...previous])
     if (user) {
-      await upsertCloudResume(user.id, copiedResume).catch(() => {})
+      try {
+        await upsertCloudResume(user.id, copiedResume)
+      } catch (err) {
+        notify(err?.message || 'Could not duplicate resume in cloud', 'error')
+        return
+      }
     }
-    notify('Resume duplicated')
+
+    setSavedResumes((previous) => [copiedResume, ...previous])
+    notify(user ? 'Resume duplicated' : 'Resume duplicated in this browser')
   }
 
   async function renameSavedResume(item) {
+    if (isSupabaseRequired && !user) {
+      notify('Sign in to manage saved resumes', 'info')
+      setAuthModalOpen(true)
+      return
+    }
     const newName = window.prompt('Enter a new resume name:', item.name)
     if (!newName || !newName.trim()) return
 
     const updated = { ...item, name: newName.trim(), updatedAt: Date.now() }
+
+    if (user) {
+      try {
+        await upsertCloudResume(user.id, updated)
+      } catch (err) {
+        notify(err?.message || 'Could not rename resume in cloud', 'error')
+        return
+      }
+    }
+
     setSavedResumes((previous) =>
       previous.map((r) => (r.id === item.id ? updated : r))
     )
-    if (user) {
-      await upsertCloudResume(user.id, updated).catch(() => {})
-    }
     notify('Resume renamed')
   }
 
@@ -357,6 +452,7 @@ export default function ResumeBuilder({
     if (!target) {
       target = savedResumes.find((r) => r.id === resumeId) || (await saveResume())
     }
+    if (!target) return
     setShareTarget(target)
   }
 
@@ -812,7 +908,7 @@ export default function ResumeBuilder({
     setEnhanceTarget({ type, index })
 
     try {
-      const response = await fetch('http://localhost:5000/api/enhance', {
+      const response = await fetch(`${API_BASE}/api/enhance`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, type }),
@@ -871,6 +967,24 @@ export default function ResumeBuilder({
         (item.resume?.role || '').toLowerCase().includes(q)
       )
     })
+
+  if (configError) {
+    return (
+      <div className="min-h-screen bg-[#fafafa] text-neutral-900 flex items-center justify-center p-6">
+        <div className="max-w-lg w-full bg-white border border-neutral-200 rounded-2xl p-8 text-center shadow-sm">
+          <h1 className="text-xl font-semibold text-neutral-900 mb-2">Configuration required</h1>
+          <p className="text-sm text-neutral-600">{configError}</p>
+          <button
+            type="button"
+            onClick={onBack}
+            className="mt-6 h-10 px-4 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+          >
+            Back to home
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   // -------------------------------------------------------------------------
   // LIBRARY / DASHBOARD VIEW
@@ -935,7 +1049,9 @@ export default function ResumeBuilder({
                   ? syncing
                     ? 'Syncing with cloud'
                     : 'Synced to your account'
-                  : 'Saved locally in this browser. Sign in to sync and share links.'}
+                  : isSupabaseRequired
+                    ? 'Sign in to save, sync, and share resumes.'
+                    : 'Saved locally in this browser. Sign in to sync and share links.'}
               </p>
             </div>
             <div className="flex items-center gap-3 w-full sm:w-auto">

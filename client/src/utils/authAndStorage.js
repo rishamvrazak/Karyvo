@@ -1,13 +1,21 @@
-import { supabase, isSupabaseConfigured } from './supabaseClient'
+import { supabase, isSupabaseConfigured, isSupabaseRequired, SUPABASE_MISCONFIG_MESSAGE } from './supabaseClient'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000'
+export const API_BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:5000').replace(/\/$/, '')
 const TOKEN_KEY = 'resumeai_auth_token'
 
+function assertSupabaseConfiguredForProd() {
+  if (isSupabaseRequired && !isSupabaseConfigured) {
+    throw new Error(SUPABASE_MISCONFIG_MESSAGE)
+  }
+}
+
 function getToken() {
+  if (isSupabaseRequired) return null
   return localStorage.getItem(TOKEN_KEY)
 }
 
 function setToken(token) {
+  if (isSupabaseRequired) return
   if (token) {
     localStorage.setItem(TOKEN_KEY, token)
   } else {
@@ -30,18 +38,24 @@ async function apiFetch(path, options = {}) {
   return data
 }
 
+function mapUser(user) {
+  if (!user) return null
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Auth Service
 // ---------------------------------------------------------------------------
 export async function getCurrentUser() {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
     const { data, error } = await supabase.auth.getUser()
     if (error || !data?.user) return null
-    return {
-      id: data.user.id,
-      email: data.user.email,
-      name: data.user.user_metadata?.name || data.user.email?.split('@')[0] || 'User',
-    }
+    return mapUser(data.user)
   }
 
   if (!getToken()) return null
@@ -55,6 +69,7 @@ export async function getCurrentUser() {
 }
 
 export async function signUp({ email, password, name }) {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -62,10 +77,20 @@ export async function signUp({ email, password, name }) {
       options: { data: { name } },
     })
     if (error) throw new Error(error.message)
+
+    // Email confirmation enabled: session may be null until the user confirms.
+    if (!data.session) {
+      return {
+        user: null,
+        requiresEmailConfirmation: true,
+        email: data.user?.email || email,
+        message: 'Check your email to confirm your account, then sign in.',
+      }
+    }
+
     return {
-      id: data.user.id,
-      email: data.user.email,
-      name: name || data.user.email?.split('@')[0],
+      user: mapUser(data.user),
+      requiresEmailConfirmation: false,
     }
   }
 
@@ -74,18 +99,15 @@ export async function signUp({ email, password, name }) {
     body: JSON.stringify({ email, password, name }),
   })
   setToken(data.token)
-  return data.user
+  return { user: data.user, requiresEmailConfirmation: false }
 }
 
 export async function login({ email, password }) {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(error.message)
-    return {
-      id: data.user.id,
-      email: data.user.email,
-      name: data.user.user_metadata?.name || data.user.email?.split('@')[0],
-    }
+    return mapUser(data.user)
   }
 
   const data = await apiFetch('/api/auth/login', {
@@ -97,8 +119,10 @@ export async function login({ email, password }) {
 }
 
 export async function logout() {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+    if (error) throw new Error(error.message)
     return
   }
 
@@ -115,6 +139,7 @@ export async function logout() {
 // Cloud Resume Storage & Shareable Links
 // ---------------------------------------------------------------------------
 export async function fetchCloudResumes(userId) {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
     const { data, error } = await supabase
       .from('resumes')
@@ -140,6 +165,7 @@ export async function fetchCloudResumes(userId) {
 }
 
 export async function upsertCloudResume(userId, item) {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
     const { error } = await supabase.from('resumes').upsert({
       id: item.id,
@@ -167,6 +193,7 @@ export async function upsertCloudResume(userId, item) {
 }
 
 export async function deleteCloudResume(id) {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
     const { error } = await supabase.from('resumes').delete().eq('id', id)
     if (error) throw new Error(error.message)
@@ -179,6 +206,7 @@ export async function deleteCloudResume(id) {
 }
 
 export async function toggleResumeShare(id, enabled) {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
     const shareId = enabled ? crypto.randomUUID().replace(/-/g, '').slice(0, 16) : null
     const { data, error } = await supabase
@@ -202,6 +230,7 @@ export async function toggleResumeShare(id, enabled) {
 }
 
 export async function fetchSharedResume(shareId) {
+  assertSupabaseConfiguredForProd()
   if (isSupabaseConfigured) {
     const { data, error } = await supabase
       .from('resumes')
