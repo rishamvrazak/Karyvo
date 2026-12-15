@@ -1,12 +1,19 @@
-
 @import "tailwindcss";
 
 :root {
-  font-family: Inter, sans-serif;
+  font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   color: #171717;
   background: #fafafa;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+}
+
+.font-display {
+  font-family: "Newsreader", Georgia, serif;
+}
+
+.font-mono-meta {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 * {
@@ -19,7 +26,7 @@ body {
   min-height: 100vh;
 }
 
-/* ResumeAI: print only the resume preview when saving as PDF. */
+/* Karyvo: print only the resume preview when saving as PDF. */
 @media print {
   @page {
     size: A4;
@@ -67,11 +74,12 @@ body {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+
   @page {
-  @bottom-right {
-    content: "Page " counter(page);
-    font-size: 10px;
-    color: #777;
+    @bottom-right {
+      content: "Page " counter(page);
+      font-size: 10px;
+      color: #777;
+    }
   }
-}
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Minus, Plus } from 'lucide-react'
 
 const FAQS = [
   {
@@ -10,7 +11,7 @@ const FAQS = [
     a: 'Yes. Click "Import PDF" inside the builder to extract selectable text from your existing resume into structured fields, then review and edit before applying.',
   },
   {
-    q: 'How does the AI writing assistant work?',
+    q: 'How does the writing assistant work?',
     a: 'You can enhance your Professional Summary or any Work Experience description with one click. It refines clarity and impact while preserving your actual facts without inventing fake metrics.',
   },
   {
@@ -25,15 +26,13 @@ export default function FAQ() {
   return (
     <section id="faq" className="max-w-4xl mx-auto px-6 sm:px-8 py-20">
       <div className="mb-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">
-          FAQ
-        </p>
-        <h2 className="text-3xl font-bold text-slate-900 mt-2 tracking-tight">
+        <p className="text-sm font-medium text-teal-800">FAQ</p>
+        <h2 className="text-3xl font-medium text-[#1f1b16] mt-2 tracking-tight">
           Common questions
         </h2>
       </div>
 
-      <div className="divide-y divide-slate-200 border-t border-b border-slate-200 bg-white rounded-xl px-6">
+      <div className="divide-y divide-[#1f1b16]/10 border border-[#1f1b16]/10 bg-white rounded-xl px-6">
         {FAQS.map((item, idx) => {
           const isOpen = openIndex === idx
           return (
@@ -44,15 +43,19 @@ export default function FAQ() {
                 aria-expanded={isOpen}
                 className="w-full flex items-center justify-between gap-4 text-left"
               >
-                <span className="font-semibold text-slate-900 text-sm sm:text-base">
+                <span className="font-medium text-[#1f1b16] text-sm sm:text-base">
                   {item.q}
                 </span>
-                <span className="text-slate-400 text-lg font-medium shrink-0">
-                  {isOpen ? '−' : '+'}
+                <span className="text-[#7b7266] shrink-0">
+                  {isOpen ? (
+                    <Minus className="w-4 h-4" strokeWidth={1.5} />
+                  ) : (
+                    <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  )}
                 </span>
               </button>
               {isOpen && (
-                <p className="text-sm text-slate-600 mt-3 leading-relaxed">
+                <p className="text-sm text-[#5e554a] mt-3 leading-relaxed">
                   {item.a}
                 </p>
               )}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { X } from 'lucide-react'
 
 export default function Toast({ toast, onDismiss }) {
   useEffect(() => {
@@ -13,23 +14,23 @@ export default function Toast({ toast, onDismiss }) {
     toast.type === 'error'
       ? 'bg-red-600 text-white'
       : toast.type === 'info'
-        ? 'bg-slate-900 text-white'
-        : 'bg-emerald-600 text-white'
+        ? 'bg-neutral-900 text-white'
+        : 'bg-teal-700 text-white'
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-3 transition-all print:hidden ${styles}`}
+      className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-md text-sm font-medium flex items-center gap-3 print:hidden ${styles}`}
     >
       <span>{toast.message}</span>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="opacity-80 hover:opacity-100 font-bold leading-none"
+        className="opacity-80 hover:opacity-100 transition-opacity"
       >
-        ×
+        <X className="w-4 h-4" strokeWidth={1.5} />
       </button>
     </div>
   )

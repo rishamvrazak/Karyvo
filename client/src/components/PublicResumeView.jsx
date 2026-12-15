@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Download } from 'lucide-react'
 import { fetchSharedResume } from '../utils/authAndStorage'
 import { sanitizeResume, sanitizeSectionOrder } from '../utils/resumeHelpers'
 import ResumePreview from './ResumePreview'
@@ -76,9 +77,10 @@ export default function PublicResumeView({ shareId, onGoHome }) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-800"
+            className="bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-800 transition-colors inline-flex items-center gap-2"
           >
-            ↓ Download PDF
+            <Download className="w-4 h-4" strokeWidth={1.5} />
+            <span>Download PDF</span>
           </button>
         </div>
       </header>

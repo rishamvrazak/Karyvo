@@ -15,6 +15,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react'
 import { SECTION_LABELS } from '../utils/resumeHelpers'
 
 function SortableItem({ id, index, total, onMove }) {
@@ -36,8 +37,8 @@ function SortableItem({ id, index, total, onMove }) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center justify-between gap-3 border rounded-lg px-3 py-2 bg-white select-none ${
-        isDragging ? 'shadow-md border-teal-500 opacity-90 z-10' : 'border-gray-200'
+      className={`flex items-center justify-between gap-3 border rounded-lg px-3 h-10 bg-white select-none transition-colors ${
+        isDragging ? 'shadow-md border-teal-600 opacity-95 z-10' : 'border-neutral-200'
       }`}
     >
       <div className="flex items-center gap-2.5 min-w-0">
@@ -46,12 +47,12 @@ function SortableItem({ id, index, total, onMove }) {
           {...attributes}
           {...listeners}
           aria-label={`Drag to reorder ${SECTION_LABELS[id]}`}
-          className="cursor-grab active:cursor-grabbing touch-none text-gray-400 hover:text-teal-700 px-1 py-0.5 rounded"
+          className="cursor-grab active:cursor-grabbing touch-none text-neutral-400 hover:text-neutral-700 p-1 rounded"
           title="Drag to reorder"
         >
-          ⋮⋮
+          <GripVertical className="w-4 h-4" strokeWidth={1.5} />
         </button>
-        <span className="text-sm font-medium text-gray-700 truncate">
+        <span className="text-sm font-medium text-neutral-800 truncate">
           {SECTION_LABELS[id]}
         </span>
       </div>
@@ -62,18 +63,18 @@ function SortableItem({ id, index, total, onMove }) {
           onClick={() => onMove(id, -1)}
           disabled={index === 0}
           aria-label={`Move ${SECTION_LABELS[id]} up`}
-          className="w-7 h-7 rounded border text-xs text-gray-600 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50"
+          className="w-7 h-7 rounded-md border border-neutral-200 flex items-center justify-center text-neutral-600 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-neutral-50 transition-colors"
         >
-          ↑
+          <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
         <button
           type="button"
           onClick={() => onMove(id, 1)}
           disabled={index === total - 1}
           aria-label={`Move ${SECTION_LABELS[id]} down`}
-          className="w-7 h-7 rounded border text-xs text-gray-600 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-50"
+          className="w-7 h-7 rounded-md border border-neutral-200 flex items-center justify-center text-neutral-600 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-neutral-50 transition-colors"
         >
-          ↓
+          <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
       </div>
     </div>
@@ -105,7 +106,7 @@ export default function SortableSectionList({ sectionOrder, setSectionOrder, onM
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={sectionOrder} strategy={verticalListSortingStrategy}>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {sectionOrder.map((key, index) => (
             <SortableItem
               key={key}

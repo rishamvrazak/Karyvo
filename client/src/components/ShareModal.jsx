@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ExternalLink, X } from 'lucide-react'
 
 export default function ShareModal({
   isOpen,
@@ -29,9 +30,9 @@ export default function ShareModal({
     if (!shareUrl) return
     try {
       await navigator.clipboard.writeText(shareUrl)
-      onNotify?.('Share link copied to clipboard!')
+      onNotify?.('Share link copied to clipboard')
     } catch {
-      onNotify?.('Could not copy automatically. Please copy the URL manually.', 'error')
+      onNotify?.('Could not copy automatically. Please copy the URL manually', 'error')
     }
   }
 
@@ -50,10 +51,10 @@ export default function ShareModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 text-xl leading-none px-1"
+            className="text-neutral-400 hover:text-neutral-700 p-1 rounded-md transition-colors"
             aria-label="Close"
           >
-            ×
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -109,9 +110,10 @@ export default function ShareModal({
               href={shareUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block text-xs text-teal-700 hover:underline"
+              className="inline-flex items-center gap-1 text-xs text-teal-700 hover:underline"
             >
-              Open public preview ↗
+              <span>Open public preview</span>
+              <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
             </a>
           </div>
         )}

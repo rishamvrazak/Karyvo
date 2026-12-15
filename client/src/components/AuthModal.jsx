@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { X } from 'lucide-react'
 import { login, signUp } from '../utils/authAndStorage'
 
 export default function AuthModal({ isOpen, onClose, onSuccess }) {
@@ -44,10 +45,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 text-xl leading-none px-1"
+            className="text-neutral-400 hover:text-neutral-700 p-1 rounded-md transition-colors"
             aria-label="Close"
           >
-            ×
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 

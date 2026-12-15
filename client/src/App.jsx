@@ -60,7 +60,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f7f4ee] text-[#1f1b16]">
       <Navbar onStart={() => openBuilder('modern', null)} />
 
       <main>

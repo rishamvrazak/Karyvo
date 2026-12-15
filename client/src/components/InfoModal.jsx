@@ -1,3 +1,5 @@
+import { X } from 'lucide-react'
+
 const CONTENT = {
   about: {
     title: 'About Karyvo',
@@ -49,9 +51,9 @@ export default function InfoModal({ sectionKey, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="text-slate-400 hover:text-slate-700 text-xl leading-none px-1"
+            className="text-neutral-400 hover:text-neutral-700 p-1 rounded-md transition-colors"
           >
-            ×
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 

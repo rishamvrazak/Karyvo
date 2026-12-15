@@ -1,3 +1,5 @@
+import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react'
+
 const steps = [
   {
     number: '01',
@@ -5,13 +7,13 @@ const steps = [
     description:
       'Enter your details in structured fields or upload an existing PDF resume to extract your experience automatically.',
     visual: (
-      <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-left space-y-2">
-        <div className="flex items-center justify-between text-[11px] font-medium text-slate-700 bg-white border border-slate-200 rounded px-2.5 py-1.5">
-          <span>resume_2026.pdf</span>
-          <span className="text-teal-700 font-semibold">Extracted</span>
+      <div className="bg-[#f7f4ee] border border-[#1f1b16]/10 rounded-lg p-3.5 text-left space-y-2">
+        <div className="flex items-center justify-between text-xs font-medium text-[#1f1b16] bg-white border border-[#1f1b16]/10 rounded-md px-2.5 py-1.5">
+          <span className="font-mono-meta">resume_2026.pdf</span>
+          <span className="text-teal-800">Extracted</span>
         </div>
-        <div className="h-2 bg-slate-200 rounded w-3/4" />
-        <div className="h-2 bg-slate-200 rounded w-1/2" />
+        <div className="h-2 bg-[#1f1b16]/10 rounded w-3/4" />
+        <div className="h-2 bg-[#1f1b16]/10 rounded w-1/2" />
       </div>
     ),
   },
@@ -19,16 +21,22 @@ const steps = [
     number: '02',
     title: 'Choose layout & reorder sections',
     description:
-      'Switch between 8 templates, refine bullet points with AI, and drag sections into the order that fits your background.',
+      'Switch between 8 templates, refine bullet points, and drag sections into the order that fits your background.',
     visual: (
-      <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-left space-y-1.5">
+      <div className="bg-[#f7f4ee] border border-[#1f1b16]/10 rounded-lg p-3.5 text-left space-y-1.5">
         {['Work Experience', 'Projects', 'Skills'].map((label) => (
           <div
             key={label}
-            className="flex items-center justify-between bg-white border border-slate-200 rounded px-2.5 py-1.5 text-[11px] font-medium text-slate-700"
+            className="flex items-center justify-between bg-white border border-[#1f1b16]/10 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#1f1b16]"
           >
-            <span>⋮⋮ {label}</span>
-            <span className="text-slate-400">↑ ↓</span>
+            <span className="inline-flex items-center gap-1.5">
+              <GripVertical className="w-3.5 h-3.5 text-[#7b7266]" strokeWidth={1.5} />
+              {label}
+            </span>
+            <span className="inline-flex items-center gap-1 text-[#7b7266]">
+              <ArrowUp className="w-3 h-3" strokeWidth={1.5} />
+              <ArrowDown className="w-3 h-3" strokeWidth={1.5} />
+            </span>
           </div>
         ))}
       </div>
@@ -40,20 +48,20 @@ const steps = [
     description:
       'Verify keyword coverage against a job description, download a clean A4 PDF, or publish a revocable share link.',
     visual: (
-      <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-left space-y-2">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-800">
-          <span>Readiness Check</span>
-          <span className="text-teal-700">Ready</span>
+      <div className="bg-[#f7f4ee] border border-[#1f1b16]/10 rounded-lg p-3.5 text-left space-y-2">
+        <div className="flex items-center justify-between text-xs font-medium text-[#1f1b16]">
+          <span>Readiness check</span>
+          <span className="font-mono-meta text-teal-800 tabular-nums">88/100</span>
         </div>
-        <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div className="h-2 bg-[#1f1b16]/10 rounded-full overflow-hidden">
           <div className="h-full bg-teal-700 w-5/6 rounded-full" />
         </div>
         <div className="flex gap-2 pt-1">
-          <span className="text-[10px] bg-slate-900 text-white px-2 py-1 rounded font-medium">
+          <span className="text-xs bg-[#1f1b16] text-white px-2.5 py-1 rounded-md font-medium">
             Download PDF
           </span>
-          <span className="text-[10px] bg-white border border-slate-300 text-slate-700 px-2 py-1 rounded font-medium">
-            Share Link
+          <span className="text-xs bg-white border border-[#1f1b16]/15 text-[#1f1b16] px-2.5 py-1 rounded-md font-medium">
+            Share link
           </span>
         </div>
       </div>
@@ -63,16 +71,14 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section id="how-it-works" className="bg-white border-t border-slate-200">
+    <section id="how-it-works" className="bg-white border-t border-[#1f1b16]/10">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 py-20">
         <div className="max-w-2xl mb-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">
-            How It Works
-          </p>
-          <h2 className="text-3xl font-bold text-slate-900 mt-2 tracking-tight">
-            From draft to application in three steps.
+          <p className="text-sm font-medium text-teal-800">How it works</p>
+          <h2 className="text-3xl font-medium text-[#1f1b16] mt-2 tracking-tight">
+            From draft to application in three steps
           </h2>
-          <p className="text-slate-600 mt-2">
+          <p className="text-[#5e554a] mt-2">
             Built to keep your formatting clean and your content focused on what hiring teams look for.
           </p>
         </div>
@@ -81,19 +87,17 @@ export default function HowItWorks() {
           {steps.map((step) => (
             <div
               key={step.number}
-              className="border border-slate-200 rounded-xl p-6 bg-white flex flex-col justify-between"
+              className="border border-[#1f1b16]/10 rounded-xl p-6 bg-white flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
-                    Step {step.number}
-                  </span>
-                </div>
+                <span className="font-mono-meta text-xs font-medium text-teal-800 block mb-4">
+                  Step {step.number}
+                </span>
                 {step.visual}
-                <h3 className="text-lg font-semibold text-slate-900 mt-5">
+                <h3 className="text-lg font-medium text-[#1f1b16] mt-5">
                   {step.title}
                 </h3>
-                <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                <p className="text-sm text-[#5e554a] mt-2 leading-relaxed">
                   {step.description}
                 </p>
               </div>

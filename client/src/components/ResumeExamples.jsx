@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
 
 const EXAMPLES = [
   {
@@ -220,17 +221,15 @@ export default function ResumeExamples({ onUseExample }) {
       : EXAMPLES.filter((ex) => ex.category === filter)
 
   return (
-    <section id="examples" className="bg-white border-t border-slate-200">
+    <section id="examples" className="bg-white border-t border-[#1f1b16]/10">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 py-20">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">
-              Resume Examples
-            </p>
-            <h2 className="text-3xl font-bold text-slate-900 mt-2 tracking-tight">
-              Start from a proven industry example.
+            <p className="text-sm font-medium text-teal-800">Resume examples</p>
+            <h2 className="text-3xl font-medium text-[#1f1b16] mt-2 tracking-tight">
+              Start from a proven industry example
             </h2>
-            <p className="text-slate-600 mt-2">
+            <p className="text-[#5e554a] mt-2">
               Load any example directly into the Karyvo editor and customize it with your own experience.
             </p>
           </div>
@@ -241,10 +240,10 @@ export default function ResumeExamples({ onUseExample }) {
                 key={cat}
                 type="button"
                 onClick={() => setFilter(cat)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                className={`h-8 px-3.5 rounded-lg text-xs font-medium border transition-colors ${
                   filter === cat
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                    ? 'bg-[#1f1b16] text-[#fdfbf7] border-[#1f1b16]'
+                    : 'bg-white text-[#5e554a] border-[#1f1b16]/15 hover:border-[#1f1b16]/30'
                 }`}
               >
                 {cat}
@@ -257,27 +256,27 @@ export default function ResumeExamples({ onUseExample }) {
           {filtered.map((ex) => (
             <article
               key={ex.id}
-              className="border border-slate-200 rounded-xl p-5 flex flex-col justify-between bg-slate-50/60 hover:border-slate-300 transition"
+              className="border border-[#1f1b16]/10 rounded-xl p-5 flex flex-col justify-between bg-[#fdfbf7] hover:border-[#1f1b16]/25 transition-colors"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="text-[11px] font-semibold bg-teal-50 text-teal-800 px-2.5 py-0.5 rounded">
+                  <span className="text-xs font-medium bg-teal-50 text-teal-800 px-2.5 py-0.5 rounded-md">
                     {ex.category}
                   </span>
-                  <span className="text-[11px] font-medium text-slate-500">
+                  <span className="font-mono-meta text-xs text-[#7b7266]">
                     {ex.level}
                   </span>
                 </div>
 
-                <h3 className="font-bold text-slate-900 text-base">
+                <h3 className="font-medium text-[#1f1b16] text-base">
                   {ex.title}
                 </h3>
-                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                <p className="text-xs text-[#5e554a] mt-2 leading-relaxed">
                   {ex.summary}
                 </p>
 
-                <div className="mt-4 pt-3 border-t border-slate-200/80 text-[11px] text-slate-500 space-y-1">
-                  <p className="font-medium text-slate-700">{ex.resume.name}</p>
+                <div className="mt-4 pt-3 border-t border-[#1f1b16]/10 text-xs text-[#7b7266] space-y-1">
+                  <p className="font-medium text-[#1f1b16]">{ex.resume.name}</p>
                   <p className="truncate">{ex.resume.skills}</p>
                 </div>
               </div>
@@ -285,9 +284,10 @@ export default function ResumeExamples({ onUseExample }) {
               <button
                 type="button"
                 onClick={() => onUseExample(ex)}
-                className="mt-5 w-full bg-white border border-slate-300 text-slate-900 py-2 rounded-lg text-xs font-semibold hover:bg-slate-900 hover:text-white hover:border-slate-900 transition"
+                className="mt-5 w-full h-9 bg-white border border-[#1f1b16]/15 text-[#1f1b16] rounded-lg text-xs font-medium hover:bg-[#1f1b16] hover:text-[#fdfbf7] hover:border-[#1f1b16] transition-colors inline-flex items-center justify-center gap-1.5"
               >
-                Use This Example →
+                <span>Use example</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             </article>
           ))}
