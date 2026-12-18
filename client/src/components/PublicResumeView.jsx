@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
+import BrandLogo from './BrandLogo'
 import { fetchSharedResume } from '../utils/authAndStorage'
 import { sanitizeResume, sanitizeSectionOrder } from '../utils/resumeHelpers'
 import ResumePreview from './ResumePreview'
@@ -65,9 +66,10 @@ export default function PublicResumeView({ shareId, onGoHome }) {
         <button
           type="button"
           onClick={onGoHome}
-          className="text-xl font-bold text-gray-900"
+          aria-label="Karyvo home"
+          className="inline-flex items-center"
         >
-          Kary<span className="text-teal-700">vo</span>
+          <BrandLogo size="sm" />
         </button>
 
         <div className="flex items-center gap-3">

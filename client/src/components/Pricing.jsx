@@ -56,7 +56,7 @@ export default function Pricing({ onStart }) {
             onClick={onStart}
             className="mt-8 w-full h-11 bg-teal-700 text-white rounded-lg text-sm font-medium hover:bg-teal-800 transition-colors"
           >
-            Start building free
+            Create Resume
           </button>
         </div>
 

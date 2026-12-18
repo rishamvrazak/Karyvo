@@ -24,7 +24,7 @@ export default function Hero({ onStart }) {
               onClick={onStart}
               className="h-11 px-5 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 transition-colors inline-flex items-center gap-2"
             >
-              <span>Start building</span>
+              <span>Create Resume</span>
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
 

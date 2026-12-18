@@ -91,7 +91,7 @@ export default function ATSShowcase({ onStart }) {
             onClick={onStart}
             className="mt-8 h-11 px-5 rounded-lg bg-[#1f1b16] text-[#fdfbf7] text-sm font-medium hover:bg-[#352f28] transition-colors inline-flex items-center gap-2"
           >
-            <span>Check your resume</span>
+            <span>Create Resume</span>
             <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
-import { login, signUp, resendSignupConfirmation } from '../utils/authAndStorage'
+import { login, signUp, resendSignupConfirmation, signInWithGoogle } from '../utils/authAndStorage'
 import { isSupabaseConfigured } from '../utils/supabaseClient'
 
 export default function AuthModal({ isOpen, onClose, onSuccess }) {
@@ -10,6 +10,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [resendLoading, setResendLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState('')
@@ -18,7 +19,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (loading || resendLoading) return
+    if (loading || resendLoading || googleLoading) return
     setError('')
     setInfo('')
     setLoading(true)
@@ -48,7 +49,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   }
 
   async function handleResendVerification() {
-    if (loading || resendLoading) return
+    if (loading || resendLoading || googleLoading) return
     const targetEmail = (email || pendingVerificationEmail).trim().toLowerCase()
     if (!targetEmail) {
       setError('Enter your email address to resend the verification email.')
@@ -66,6 +67,20 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
       setError(err.message || 'Could not resend the verification email.')
     } finally {
       setResendLoading(false)
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    if (loading || resendLoading || googleLoading) return
+    setError('')
+    setInfo('')
+    setGoogleLoading(true)
+    try {
+      await signInWithGoogle()
+      // Redirect to Google/Supabase; page will return via auth callback.
+    } catch (err) {
+      setError(err.message || 'Could not start Google sign-in.')
+      setGoogleLoading(false)
     }
   }
 
@@ -109,6 +124,28 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           </div>
         )}
 
+        {isSupabaseConfigured && (
+          <>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={loading || resendLoading || googleLoading}
+              className="w-full border border-gray-300 bg-white text-gray-800 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 disabled:opacity-50 transition inline-flex items-center justify-center gap-2"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor">
+                <path d="M21.35 11.1H12.18v2.96h5.27c-.23 1.5-1.8 4.4-5.27 4.4-3.17 0-5.76-2.62-5.76-5.86s2.59-5.86 5.76-5.86c1.8 0 3.01.77 3.7 1.43l2.52-2.43C16.8 4.24 14.73 3.2 12.18 3.2 7.3 3.2 3.35 7.17 3.35 12s3.95 8.8 8.83 8.8c5.1 0 8.48-3.58 8.48-8.62 0-.58-.06-1.02-.14-1.48Z" />
+              </svg>
+              {googleLoading ? 'Redirecting to Google...' : 'Continue with Google'}
+            </button>
+
+            <div className="my-4 flex items-center gap-3">
+              <div className="h-px bg-gray-200 flex-1" />
+              <span className="text-xs text-gray-500">or</span>
+              <div className="h-px bg-gray-200 flex-1" />
+            </div>
+          </>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'signup' && (
             <div>
@@ -120,7 +157,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jane Doe"
-                disabled={loading || resendLoading}
+                disabled={loading || resendLoading || googleLoading}
                 className="w-full border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 disabled:bg-gray-50"
               />
             </div>
@@ -136,7 +173,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              disabled={loading || resendLoading}
+              disabled={loading || resendLoading || googleLoading}
               className="w-full border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 disabled:bg-gray-50"
             />
           </div>
@@ -152,14 +189,14 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              disabled={loading || resendLoading}
+              disabled={loading || resendLoading || googleLoading}
               className="w-full border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 disabled:bg-gray-50"
             />
           </div>
 
           <button
             type="submit"
-            disabled={loading || resendLoading}
+            disabled={loading || resendLoading || googleLoading}
             className="w-full bg-teal-700 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-teal-800 disabled:opacity-50 transition"
           >
             {loading
@@ -177,7 +214,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             <button
               type="button"
               onClick={handleResendVerification}
-              disabled={loading || resendLoading}
+              disabled={loading || resendLoading || googleLoading}
               className="text-sm text-teal-700 font-medium hover:underline disabled:opacity-50 disabled:no-underline"
             >
               {resendLoading ? 'Sending verification email...' : 'Resend verification email'}
@@ -194,7 +231,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
               Don&apos;t have an account?{' '}
               <button
                 type="button"
-                disabled={loading || resendLoading}
+                disabled={loading || resendLoading || googleLoading}
                 onClick={() => {
                   setMode('signup')
                   setError('')
@@ -210,7 +247,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
               Already have an account?{' '}
               <button
                 type="button"
-                disabled={loading || resendLoading}
+                disabled={loading || resendLoading || googleLoading}
                 onClick={() => {
                   setMode('login')
                   setError('')

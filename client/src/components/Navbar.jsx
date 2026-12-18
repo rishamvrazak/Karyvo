@@ -38,7 +38,7 @@ export default function Navbar({ onStart }) {
             onClick={onStart}
             className="h-9 px-4 rounded-lg bg-[#1f1b16] text-[#fdfbf7] text-sm font-medium hover:bg-[#352f28] transition-colors"
           >
-            Open builder
+            Create Resume
           </button>
 
           <button

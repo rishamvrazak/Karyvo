@@ -24,40 +24,89 @@ export async function consumeAuthCallback() {
     window.history.replaceState({}, document.title, `${url.origin}${url.pathname}`)
   }
 
+  const hasAuthCallbackParams = Boolean(
+    code ||
+      type ||
+      error ||
+      errorDescription ||
+      errorCode ||
+      hashParams.get('access_token') ||
+      hashParams.get('refresh_token')
+  )
+  if (!hasAuthCallbackParams) return { status: 'none' }
+
   if (error || errorDescription || errorCode) {
     cleanUrl()
-    const message = (errorDescription || error || 'Email verification failed.').replace(/\+/g, ' ')
+    const message = (errorDescription || error || 'Authentication failed.').replace(/\+/g, ' ')
     const lower = message.toLowerCase()
     if (lower.includes('expired') || lower.includes('invalid')) {
-      return { status: 'error', message: 'This verification link is invalid, expired, or has already been used. Please request a new verification email.' }
+      return { status: 'error', flow: 'auth_callback', message: 'This authentication link is invalid, expired, or has already been used. Please try again.' }
     }
-    return { status: 'error', message }
+    return { status: 'error', flow: 'auth_callback', message }
+  }
+
+  const emailVerificationTypes = new Set(['signup', 'email_confirmation', 'invite', 'magiclink', 'recovery', 'email_change'])
+  const isEmailVerificationFlow = emailVerificationTypes.has(type || '')
+
+  const getSessionSafe = async () => {
+    const { data } = await supabase.auth.getSession()
+    return data?.session || null
   }
 
   if (code) {
-    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+    // Supabase may auto-detect and exchange PKCE codes when detectSessionInUrl is enabled.
+    const existingSession = await getSessionSafe()
+    if (existingSession) {
+      cleanUrl()
+      if (isEmailVerificationFlow) {
+        return { status: 'verified', flow: 'email_verification', message: 'Email verified successfully. You can now continue.' }
+      }
+      return { status: 'signed_in', flow: 'oauth', message: 'Signed in successfully.' }
+    }
+
+    const { data: exchangeData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
     cleanUrl()
     if (exchangeError) {
+      const sessionAfterError = await getSessionSafe()
+      if (sessionAfterError) {
+        if (isEmailVerificationFlow) {
+          return { status: 'verified', flow: 'email_verification', message: 'Email verified successfully. You can now continue.' }
+        }
+        return { status: 'signed_in', flow: 'oauth', message: 'Signed in successfully.' }
+      }
       const lower = (exchangeError.message || '').toLowerCase()
       if (lower.includes('expired') || lower.includes('invalid')) {
-        return { status: 'error', message: 'This verification link is invalid, expired, or has already been used. Please request a new verification email.' }
+        return { status: 'error', flow: 'auth_callback', message: 'This authentication link is invalid, expired, or has already been used. Please try again.' }
       }
-      return { status: 'error', message: exchangeError.message || 'Could not verify your email address.' }
+      return { status: 'error', flow: 'auth_callback', message: exchangeError.message || 'Could not complete sign-in.' }
     }
-    return { status: 'verified', message: 'Email verified successfully. You can now sign in.' }
+
+    const provider = exchangeData?.session?.user?.app_metadata?.provider
+    const providers = exchangeData?.session?.user?.app_metadata?.providers
+    const isOAuthProvider =
+      (provider && provider !== 'email') ||
+      (Array.isArray(providers) && providers.some((p) => p && p !== 'email'))
+    if (isOAuthProvider && !isEmailVerificationFlow) {
+      return { status: 'signed_in', flow: 'oauth', message: 'Signed in successfully.' }
+    }
+
+    return { status: 'verified', flow: 'email_verification', message: 'Email verified successfully. You can now continue.' }
   }
 
-  if (type === 'signup' || type === 'email_confirmation' || type === 'magiclink' || type === 'invite' || hashParams.get('access_token')) {
+  if (isEmailVerificationFlow || hashParams.get('access_token') || hashParams.get('refresh_token')) {
     // Supabase client may auto-detect session from URL hash; give it a moment.
-    const { data } = await supabase.auth.getSession()
+    const session = await getSessionSafe()
     cleanUrl()
-    if (data?.session) {
-      // Keep session but user still should be able to sign in normally; we don't bypass verification.
-      return { status: 'verified', message: 'Email verified successfully. You can now continue.' }
+    if (session) {
+      if (isEmailVerificationFlow) {
+        return { status: 'verified', flow: 'email_verification', message: 'Email verified successfully. You can now continue.' }
+      }
+      return { status: 'signed_in', flow: 'oauth', message: 'Signed in successfully.' }
     }
-    if (type) {
-      return { status: 'verified', message: 'Email verified successfully. You can now sign in.' }
+    if (isEmailVerificationFlow) {
+      return { status: 'verified', flow: 'email_verification', message: 'Email verified successfully. You can now sign in.' }
     }
+    return { status: 'signed_in', flow: 'oauth', message: 'Signed in successfully.' }
   }
 
   return { status: 'none' }
@@ -215,6 +264,20 @@ export async function login({ email, password }) {
   })
   setToken(data.token)
   return data.user
+}
+
+export async function signInWithGoogle() {
+  assertSupabaseConfiguredForProd()
+  if (!isSupabaseConfigured) {
+    throw new Error('Google sign-in requires Supabase to be configured.')
+  }
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: getAuthRedirectUrl(),
+    },
+  })
+  if (error) throw new Error(normalizeAuthError(error, 'Could not start Google sign-in.'))
 }
 
 export async function logout() {

@@ -4,7 +4,7 @@ const CONTENT = {
   about: {
     title: 'About Karyvo',
     body: [
-      'Karyvo ("Build your career. Make your mark.") is a structured resume builder designed to help job seekers create clear, ATS-readable resumes without fighting word-processor formatting.',
+      'Karyvo ("Build your career. Make your mark.") is a structured resume platform designed to help job seekers create clear, ATS-readable resumes without fighting word-processor formatting.',
       'You can draft from scratch or import an existing PDF, reorder sections with drag-and-drop, check keyword alignment against job descriptions, and export crisp A4 PDFs or shareable links.',
     ],
   },

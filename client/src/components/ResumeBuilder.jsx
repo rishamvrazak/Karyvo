@@ -74,6 +74,7 @@ function EditorSection({ id, title, count, isOpen, onToggle, children }) {
 
 export default function ResumeBuilder({
   onBack,
+  onSignedOut = null,
   initialTemplate = 'modern',
   initialResume = null,
   authNotice = null,
@@ -95,6 +96,10 @@ export default function ResumeBuilder({
       return []
     }
   })
+  const savedResumesRef = useRef(savedResumes)
+  useEffect(() => {
+    savedResumesRef.current = savedResumes
+  }, [savedResumes])
   const [resumeId, setResumeId] = useState(null)
   const [view, setView] = useState('editor')
   const [mobileTab, setMobileTab] = useState('editor')
@@ -139,6 +144,7 @@ export default function ResumeBuilder({
   const photoInputRef = useRef(null)
   const pdfInputRef = useRef(null)
   const autosaveErrorNotifiedRef = useRef(false)
+  const cloudSyncRef = useRef({ userId: null, promise: null })
 
   const notify = useCallback((message, type = 'success') => {
     setToast({ message, type })
@@ -147,7 +153,10 @@ export default function ResumeBuilder({
   useEffect(() => {
     if (!authNotice?.message) return
     notify(authNotice.message, authNotice.type || 'info')
-    if (authNotice.type === 'success') {
+    const shouldOpenAuthModal =
+      authNotice.flow === 'email_verification' ||
+      (authNotice.status === 'verified' && authNotice.flow !== 'oauth')
+    if (shouldOpenAuthModal) {
       setAuthModalOpen(true)
     }
     if (onClearAuthNotice) onClearAuthNotice()
@@ -157,6 +166,47 @@ export default function ResumeBuilder({
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
+  const loadCloudResumesForUser = useCallback((targetUser, { mergeLocal = false } = {}) => {
+    if (!targetUser?.id) return Promise.resolve()
+    if (cloudSyncRef.current.userId === targetUser.id && cloudSyncRef.current.promise) {
+      return cloudSyncRef.current.promise
+    }
+
+    setSyncing(true)
+    const promise = (async () => {
+      const cloudList = await fetchCloudResumes(targetUser.id)
+      if (isSupabaseRequired) {
+        setSavedResumes(Array.isArray(cloudList) ? cloudList : [])
+        return
+      }
+
+      const cloudItems = Array.isArray(cloudList) ? cloudList : []
+      const localOnly = mergeLocal
+        ? (savedResumesRef.current || []).filter((r) => !cloudItems.some((c) => c.id === r.id))
+        : []
+      const merged = mergeLocal ? [...localOnly, ...cloudItems] : cloudItems
+      setSavedResumes(merged.sort((a, b) => b.updatedAt - a.updatedAt))
+
+      if (mergeLocal && localOnly.length > 0) {
+        await Promise.all(
+          localOnly.map((item) => upsertCloudResume(targetUser.id, item).catch(() => {}))
+        )
+      }
+    })()
+      .catch((err) => {
+        notify(err?.message || 'Could not sync cloud resumes', 'error')
+      })
+      .finally(() => {
+        if (cloudSyncRef.current.userId === targetUser.id) {
+          cloudSyncRef.current.promise = null
+        }
+        setSyncing(false)
+      })
+
+    cloudSyncRef.current = { userId: targetUser.id, promise }
+    return promise
+  }, [notify])
+
   // Check current auth session on mount & load cloud resumes if signed in
   useEffect(() => {
     if (configError) return
@@ -165,25 +215,15 @@ export default function ResumeBuilder({
       .then((currentUser) => {
         if (!active || !currentUser) return
         setUser(currentUser)
-        setSyncing(true)
-        fetchCloudResumes(currentUser.id)
-          .then((cloudList) => {
-            if (active && Array.isArray(cloudList)) {
-              setSavedResumes(cloudList)
-            }
-          })
-          .catch(() => {})
-          .finally(() => {
-            if (active) setSyncing(false)
-          })
+        loadCloudResumesForUser(currentUser)
       })
       .catch(() => {})
     return () => {
       active = false
     }
-  }, [configError])
+  }, [configError, loadCloudResumesForUser])
 
-  // Keep auth state in sync for Supabase sessions (refresh/sign-out in other tabs).
+  // Keep auth state in sync for Supabase sessions (OAuth callback, refresh, sign-out in other tabs).
   useEffect(() => {
     if (configError || !isSupabaseConfigured || !supabase) return
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -198,15 +238,24 @@ export default function ResumeBuilder({
           }
         : null
       setUser(nextUser)
-      if (!nextUser && isSupabaseRequired) {
-        setSavedResumes([])
-        setResumeId(null)
+      if (!nextUser) {
+        cloudSyncRef.current = { userId: null, promise: null }
+        if (isSupabaseRequired) {
+          setSavedResumes([])
+          setResumeId(null)
+        }
+        setSyncing(false)
+        return
+      }
+      if (cloudSyncRef.current.userId !== nextUser.id) {
+        // Defer async work to avoid awaited Supabase calls inside the auth callback.
+        void Promise.resolve().then(() => loadCloudResumesForUser(nextUser))
       }
     })
     return () => {
       data?.subscription?.unsubscribe()
     }
-  }, [configError])
+  }, [configError, loadCloudResumesForUser])
 
   // Persist the saved-resume collection in this browser (offline/guest support).
   useEffect(() => {
@@ -265,26 +314,10 @@ export default function ResumeBuilder({
   async function handleAuthSuccess(loggedInUser) {
     setUser(loggedInUser)
     notify(`Signed in as ${loggedInUser.name}`)
-    setSyncing(true)
     try {
-      const cloudList = await fetchCloudResumes(loggedInUser.id)
-      if (isSupabaseRequired) {
-        setSavedResumes(cloudList)
-      } else {
-        const cloudIds = new Set(cloudList.map((r) => r.id))
-        const localOnly = savedResumes.filter((r) => !cloudIds.has(r.id))
-        for (const item of localOnly) {
-          await upsertCloudResume(loggedInUser.id, item).catch(() => {})
-        }
-        const merged = [...localOnly, ...cloudList].sort(
-          (a, b) => b.updatedAt - a.updatedAt
-        )
-        setSavedResumes(merged)
-      }
+      await loadCloudResumesForUser(loggedInUser, { mergeLocal: !isSupabaseRequired })
     } catch {
-      notify('Signed in, but could not sync cloud resumes', 'error')
-    } finally {
-      setSyncing(false)
+      // loadCloudResumesForUser already reports sync errors
     }
   }
 
@@ -301,6 +334,7 @@ export default function ResumeBuilder({
       setResumeId(null)
     }
     notify('Signed out', 'info')
+    ;(onSignedOut || onBack)?.()
   }
 
   async function saveResume() {

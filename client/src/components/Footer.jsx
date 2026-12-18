@@ -21,7 +21,7 @@ export default function Footer({ onStart }) {
             <ul className="space-y-2 text-sm text-[#5e554a]">
               <li>
                 <button type="button" onClick={onStart} className="hover:text-teal-800 transition-colors">
-                  Resume builder
+                  Create Resume
                 </button>
               </li>
               <li>
