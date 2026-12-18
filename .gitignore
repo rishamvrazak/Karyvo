@@ -2,6 +2,7 @@
 server/.env
 server/db.json
 server/node_modules/
+server/.wrangler/
 
 # Frontend secrets, dependencies & build
 client/.env
