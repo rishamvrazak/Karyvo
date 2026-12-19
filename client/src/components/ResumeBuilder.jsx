@@ -1238,8 +1238,8 @@ export default function ResumeBuilder({
   return (
     <div className="min-h-screen bg-[#fafafa] text-neutral-900">
       {/* HEADER */}
-      <header className="bg-white border-b border-neutral-200 px-4 sm:px-6 h-14 flex justify-between items-center gap-3 sticky top-0 z-20 print:hidden">
-        <div className="flex items-center gap-3">
+      <header className="bg-white border-b border-neutral-200 px-4 sm:px-6 py-2.5 sm:py-0 sm:h-14 flex flex-wrap justify-between items-center gap-2.5 sticky top-0 z-20 print:hidden">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
@@ -1251,10 +1251,10 @@ export default function ResumeBuilder({
           <button
             type="button"
             onClick={() => setView('library')}
-            className="h-9 px-3 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition-colors inline-flex items-center gap-2"
+            className="h-9 px-2.5 sm:px-3 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition-colors inline-flex items-center gap-2"
           >
             <FolderOpen className="w-4 h-4 text-neutral-500" strokeWidth={1.5} />
-            <span>My resumes</span>
+            <span className="hidden sm:inline">My resumes</span>
             <span className="font-mono-meta text-xs text-neutral-500 tabular-nums">
               {savedResumes.length}
             </span>
@@ -1265,7 +1265,7 @@ export default function ResumeBuilder({
           <BrandLogo size="sm" />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap justify-end w-full sm:w-auto">
           {saveMessage && (
             <span className="hidden xl:inline font-mono-meta text-xs text-neutral-500 mr-1">
               {saveMessage}
@@ -1283,7 +1283,8 @@ export default function ResumeBuilder({
             type="button"
             onClick={() => pdfInputRef.current?.click()}
             disabled={pdfImporting}
-            className="h-9 px-3 rounded-lg border border-neutral-200 text-neutral-700 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5"
+            aria-label={pdfImporting ? 'Importing PDF' : 'Import PDF'}
+            className="h-9 px-2.5 sm:px-3 rounded-lg border border-neutral-200 text-neutral-700 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5"
           >
             <Upload className="w-4 h-4 text-neutral-500" strokeWidth={1.5} />
             <span className="hidden sm:inline">
@@ -1294,7 +1295,8 @@ export default function ResumeBuilder({
           <button
             type="button"
             onClick={() => handleOpenShare(null)}
-            className="h-9 px-3 rounded-lg border border-neutral-200 text-neutral-700 text-sm font-medium hover:bg-neutral-50 transition-colors inline-flex items-center gap-1.5"
+            aria-label="Share"
+            className="h-9 px-2.5 sm:px-3 rounded-lg border border-neutral-200 text-neutral-700 text-sm font-medium hover:bg-neutral-50 transition-colors inline-flex items-center gap-1.5"
           >
             <Share2 className="w-4 h-4 text-neutral-500" strokeWidth={1.5} />
             <span className="hidden sm:inline">Share</span>
@@ -1303,19 +1305,20 @@ export default function ResumeBuilder({
           <button
             type="button"
             onClick={saveResume}
-            className="h-9 px-3 rounded-lg border border-neutral-200 text-neutral-800 text-sm font-medium hover:bg-neutral-50 transition-colors inline-flex items-center gap-1.5"
+            className="h-9 px-2.5 sm:px-3 rounded-lg border border-neutral-200 text-neutral-800 text-sm font-medium hover:bg-neutral-50 transition-colors inline-flex items-center gap-1.5"
           >
             <Save className="w-4 h-4 text-neutral-500" strokeWidth={1.5} />
-            <span>Save</span>
+            <span className="hidden sm:inline">Save</span>
           </button>
 
           <button
             type="button"
             onClick={downloadPDF}
-            className="h-9 px-3.5 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 transition-colors inline-flex items-center gap-1.5"
+            aria-label="Download PDF"
+            className="h-9 px-2.5 sm:px-3.5 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 transition-colors inline-flex items-center gap-1.5"
           >
             <Download className="w-4 h-4" strokeWidth={1.5} />
-            <span>PDF</span>
+            <span className="hidden sm:inline">PDF</span>
           </button>
 
           {user ? (
@@ -1323,15 +1326,16 @@ export default function ResumeBuilder({
               type="button"
               onClick={handleLogout}
               title={`Signed in as ${user.email}`}
-              className="h-9 px-3 rounded-lg border border-neutral-200 text-neutral-600 text-xs font-medium hover:bg-neutral-50 transition-colors"
+              className="h-9 px-2.5 sm:px-3 rounded-lg border border-neutral-200 text-neutral-600 text-xs font-medium hover:bg-neutral-50 transition-colors"
             >
-              Sign out
+              <span className="hidden sm:inline">Sign out</span>
+              <span className="sm:hidden">Out</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="h-9 px-3.5 rounded-lg bg-neutral-900 text-white text-sm font-medium hover:bg-neutral-800 transition-colors"
+              className="h-9 px-3 sm:px-3.5 rounded-lg bg-neutral-900 text-white text-sm font-medium hover:bg-neutral-800 transition-colors"
             >
               Sign in
             </button>

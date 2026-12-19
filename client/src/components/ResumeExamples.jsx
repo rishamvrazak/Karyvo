@@ -256,9 +256,9 @@ export default function ResumeExamples({ onUseExample }) {
           {filtered.map((ex) => (
             <article
               key={ex.id}
-              className="border border-[#1f1b16]/10 rounded-xl p-5 flex flex-col justify-between bg-[#fdfbf7] hover:border-[#1f1b16]/25 transition-colors"
+              className="min-w-0 border border-[#1f1b16]/10 rounded-xl p-5 flex flex-col justify-between bg-[#fdfbf7] hover:border-[#1f1b16]/25 transition-colors"
             >
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="text-xs font-medium bg-teal-50 text-teal-800 px-2.5 py-0.5 rounded-md">
                     {ex.category}

@@ -104,7 +104,7 @@ export default function TemplatesShowcase({ onSelectTemplate }) {
         <div className="lg:col-span-7 bg-[#efe9df] border border-[#1f1b16]/10 rounded-2xl p-6 sm:p-8">
           <div className="bg-white border border-[#1f1b16]/10 shadow-sm rounded-lg overflow-hidden">
             {selected.id === 'creative' ? (
-              <div className="grid grid-cols-[170px_1fr] min-h-[340px]">
+              <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] min-h-[340px]">
                 <div className="bg-slate-900 text-white p-5">
                   <div className="w-12 h-12 rounded-full bg-teal-700 text-white flex items-center justify-center font-medium text-sm mb-3">
                     AK
