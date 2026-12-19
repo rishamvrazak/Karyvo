@@ -33,6 +33,7 @@ import {
   API_BASE,
   getCurrentUser,
   logout as authLogout,
+  deleteOwnAccount,
   fetchCloudResumes,
   upsertCloudResume,
   deleteCloudResume,
@@ -335,6 +336,49 @@ export default function ResumeBuilder({
     }
     notify('Signed out', 'info')
     ;(onSignedOut || onBack)?.()
+  }
+
+  async function handleDeleteAllCloudData() {
+    if (!user) {
+      notify('Sign in to manage account data', 'info')
+      setAuthModalOpen(true)
+      return
+    }
+    const ok = window.confirm(
+      'Delete all cloud resumes saved in your Karyvo account? This removes your saved resumes and disables public share links. It does not delete your Supabase Auth account record. Continue?'
+    )
+    if (!ok) return
+    try {
+      const items = await fetchCloudResumes(user.id)
+      await Promise.all((items || []).map((item) => deleteCloudResume(item.id)))
+      setSavedResumes([])
+      setResumeId(null)
+      notify('All cloud resumes deleted')
+    } catch (err) {
+      notify(err?.message || 'Could not delete all cloud resumes', 'error')
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!user) {
+      notify('Sign in to manage your account', 'info')
+      setAuthModalOpen(true)
+      return
+    }
+    const typed = window.prompt(
+      'Delete your Karyvo account and cloud resume data? This cannot be undone.\n\nType DELETE to continue.'
+    )
+    if (typed !== 'DELETE') return
+    try {
+      await deleteOwnAccount()
+      setUser(null)
+      setSavedResumes([])
+      setResumeId(null)
+      notify('Account deleted')
+      ;(onSignedOut || onBack)?.()
+    } catch (err) {
+      notify(err?.message || 'Account deletion is not available right now. See Data Deletion page.', 'error')
+    }
   }
 
   async function saveResume() {
@@ -1110,6 +1154,27 @@ export default function ResumeBuilder({
               <span className="font-mono-meta text-xs text-neutral-500 tabular-nums shrink-0">
                 {filteredResumes.length} saved
               </span>
+            </div>
+          </div>
+
+          <div className="mb-6 bg-white border border-neutral-200 rounded-xl p-4 sm:p-5">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-medium text-neutral-900">Account & data controls</h3>
+                <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
+                  Manage your saved resumes and public links. For account deletion or privacy requests, use the Data Deletion page.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <a href="/data-deletion" className="h-9 px-3 rounded-lg border border-neutral-200 text-sm text-neutral-700 hover:bg-neutral-50 inline-flex items-center">Data deletion</a>
+                <a href="/privacy" className="h-9 px-3 rounded-lg border border-neutral-200 text-sm text-neutral-700 hover:bg-neutral-50 inline-flex items-center">Privacy</a>
+                {user && (
+                  <>
+                    <button type="button" onClick={handleDeleteAllCloudData} className="h-9 px-3 rounded-lg border border-red-200 text-sm text-red-700 hover:bg-red-50">Delete cloud resumes</button>
+                    <button type="button" onClick={handleDeleteAccount} className="h-9 px-3 rounded-lg bg-red-700 text-white text-sm font-medium hover:bg-red-800">Delete account</button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 

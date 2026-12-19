@@ -145,5 +145,56 @@ export function createApp(options = {}) {
   )
   app.get('/api/share/:shareId', ensureLocalStore, (req, res) => req.app.locals.localStore.getSharedResume(req, res))
 
+  app.post('/api/account/delete', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization || ''
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : ''
+      if (!token) return res.status(401).json({ error: 'Authentication required.' })
+
+      const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
+      const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+      if (!supabaseUrl || !serviceRoleKey) {
+        return res.status(501).json({
+          error: 'Account deletion is not configured on the server. Contact support for a manual deletion request.',
+          code: 'ACCOUNT_DELETION_NOT_CONFIGURED',
+        })
+      }
+
+      const userResp = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        headers: { Authorization: `Bearer ${token}`, apikey: serviceRoleKey },
+      })
+      const userData = await userResp.json().catch(() => ({}))
+      if (!userResp.ok || !userData?.id) {
+        return res.status(401).json({ error: 'Invalid or expired session. Please sign in again.' })
+      }
+      const userId = userData.id
+
+      const resumesDeleteResp = await fetch(`${supabaseUrl}/rest/v1/resumes?user_id=eq.${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, Prefer: 'return=minimal' },
+      })
+      if (!resumesDeleteResp.ok) {
+        const errText = await resumesDeleteResp.text().catch(() => '')
+        console.error('Account deletion: resume cleanup failed', resumesDeleteResp.status, errText)
+        return res.status(500).json({ error: 'Could not delete resume data. Account was not deleted.' })
+      }
+
+      const deleteUserResp = await fetch(`${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
+      })
+      if (!deleteUserResp.ok) {
+        const errText = await deleteUserResp.text().catch(() => '')
+        console.error('Account deletion: auth user delete failed', deleteUserResp.status, errText)
+        return res.status(500).json({ error: 'Resume data was deleted, but the account record could not be deleted. Please contact support.' })
+      }
+
+      return res.json({ ok: true })
+    } catch (error) {
+      console.error('Account deletion error:', error?.message || error)
+      return res.status(500).json({ error: 'Could not complete account deletion.' })
+    }
+  })
+
   return app
 }

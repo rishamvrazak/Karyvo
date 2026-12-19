@@ -15,3 +15,9 @@ node_modules/
 nodemon
 resumeai-server@1.0.0
 .DS_Store
+
+# Production environment files and local deployment state
+client/.env.production
+client/.env.production.*
+client/.wrangler/
+server/.env.production*

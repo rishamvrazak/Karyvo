@@ -82,3 +82,11 @@ npm run deploy
 ```
 
 Do not deploy until you have verified the Worker URL and set the `GROQ_API_KEY` secret.
+
+## Legal, privacy & deletion
+
+The website includes legal pages at `/terms`, `/privacy`, `/cookies`, `/copyright`, `/ai-disclaimer`, `/acceptable-use`, `/data-deletion`, and `/contact`. Footer links point to these pages.
+
+Account deletion endpoint `POST /api/account/delete` is implemented in `server/app.js`. It verifies the caller's Supabase access token via Supabase Auth and uses a server-only Supabase service-role key to delete the user's resume rows and Auth account. It requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as Worker secrets/vars. If these are absent, the endpoint returns 501 and the UI shows an error. Do not enable it without setting the secrets server-side.
+
+For manual deletion requests, operators can contact the email listed in `/contact`.

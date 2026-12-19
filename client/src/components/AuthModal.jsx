@@ -8,6 +8,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false)
   const [loading, setLoading] = useState(false)
   const [resendLoading, setResendLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
@@ -22,6 +23,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     if (loading || resendLoading || googleLoading) return
     setError('')
     setInfo('')
+    if (mode === 'signup' && !acceptedPolicies) {
+      setError('Please review and accept the Terms of Service and Privacy Policy to create an account.')
+      return
+    }
     setLoading(true)
     try {
       if (mode === 'signup') {
@@ -74,6 +79,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     if (loading || resendLoading || googleLoading) return
     setError('')
     setInfo('')
+    if (mode === 'signup' && !acceptedPolicies) {
+      setError('Please review and accept the Terms of Service and Privacy Policy before continuing with Google.')
+      return
+    }
     setGoogleLoading(true)
     try {
       await signInWithGoogle()
@@ -194,6 +203,22 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             />
           </div>
 
+          {mode === 'signup' && (
+            <label className="flex items-start gap-2.5 text-xs text-gray-600 leading-relaxed">
+              <input
+                type="checkbox"
+                checked={acceptedPolicies}
+                onChange={(e) => setAcceptedPolicies(e.target.checked)}
+                disabled={loading || resendLoading || googleLoading}
+                className="mt-0.5 rounded border-gray-300 text-teal-700 focus:ring-teal-700"
+                required
+              />
+              <span>
+                I agree to the <a href="/terms" target="_blank" rel="noreferrer" className="text-teal-700 underline underline-offset-2">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noreferrer" className="text-teal-700 underline underline-offset-2">Privacy Policy</a>.
+              </span>
+            </label>
+          )}
+
           <button
             type="submit"
             disabled={loading || resendLoading || googleLoading}
@@ -260,6 +285,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             </>
           )}
         </div>
+
+        <p className="mt-4 text-[11px] leading-relaxed text-gray-500 text-center">
+          By using Karyvo, you can review our <a href="/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-2">Privacy Policy</a> and <a href="/cookies" target="_blank" rel="noreferrer" className="underline underline-offset-2">Cookie & Storage Policy</a>.
+        </p>
       </div>
     </div>
   )

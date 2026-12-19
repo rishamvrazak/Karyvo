@@ -12,8 +12,17 @@ import Footer from './components/Footer'
 import ResumeBuilder from './components/ResumeBuilder'
 import PublicResumeView from './components/PublicResumeView'
 import AuthModal from './components/AuthModal'
+import TermsPage from './components/legal/TermsPage'
+import PrivacyPage from './components/legal/PrivacyPage'
+import CookiesPage from './components/legal/CookiesPage'
+import CopyrightPage from './components/legal/CopyrightPage'
+import AiDisclaimerPage from './components/legal/AiDisclaimerPage'
+import AcceptableUsePage from './components/legal/AcceptableUsePage'
+import DataDeletionPage from './components/legal/DataDeletionPage'
+import ContactPage from './components/legal/ContactPage'
 import { consumeAuthCallback, getCurrentUser } from './utils/authAndStorage'
 import { isSupabaseConfigured, supabase } from './utils/supabaseClient'
+import { getLegalRoute } from './utils/legalRoutes'
 
 const PENDING_BUILDER_KEY = 'karyvo_pending_builder'
 
@@ -60,18 +69,33 @@ function mapSessionUser(sessionUser) {
   }
 }
 
+const LEGAL_PAGE_MAP = {
+  terms: TermsPage,
+  privacy: PrivacyPage,
+  cookies: CookiesPage,
+  copyright: CopyrightPage,
+  'ai-disclaimer': AiDisclaimerPage,
+  'acceptable-use': AcceptableUsePage,
+  'data-deletion': DataDeletionPage,
+  contact: ContactPage,
+}
+
 function App() {
   const [page, setPage] = useState('home')
   const [initialTemplate, setInitialTemplate] = useState('modern')
   const [initialResume, setInitialResume] = useState(null)
   const [shareId, setShareId] = useState(() => getShareIdFromPath())
+  const [legalRoute, setLegalRoute] = useState(() => getLegalRoute())
   const [authNotice, setAuthNotice] = useState(null)
   const [user, setUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [authModalOpen, setAuthModalOpen] = useState(false)
 
   useEffect(() => {
-    const onPopState = () => setShareId(getShareIdFromPath())
+    const onPopState = () => {
+      setShareId(getShareIdFromPath())
+      setLegalRoute(getLegalRoute())
+    }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
@@ -180,10 +204,16 @@ function App() {
         onGoHome={() => {
           window.history.pushState({}, '', '/')
           setShareId(null)
+          setLegalRoute(null)
           setPage('home')
         }}
       />
     )
+  }
+
+  const LegalPage = legalRoute ? LEGAL_PAGE_MAP[legalRoute] : null
+  if (LegalPage) {
+    return <LegalPage />
   }
 
   if (page === 'builder') {

@@ -414,3 +414,32 @@ export async function fetchSharedResume(shareId) {
 
   return apiFetch(`/api/share/${encodeURIComponent(shareId)}`)
 }
+
+export async function deleteOwnAccount() {
+  assertSupabaseConfiguredForProd()
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Account deletion is only available for Supabase-backed accounts.')
+  }
+
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+  if (sessionError || !sessionData?.session?.access_token) {
+    throw new Error('Please sign in again before deleting your account.')
+  }
+  const token = sessionData.session.access_token
+
+  const response = await fetch(`${API_BASE}/api/account/delete`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  })
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(payload.error || 'Could not delete account.')
+  }
+
+  try { await supabase.auth.signOut() } catch { /* ignore */ }
+  return { ok: true }
+}
+
